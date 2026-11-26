@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HistoVis Local Cloud — Control Panel</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131b33;
+      --panel-alt: #192342;
+      --border: #263563;
+      --text: #e8eefc;
+      --muted: #95a5cd;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #162247, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 20px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(19, 27, 51, 0.85);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--panel-alt); color: var(--text);
+      text-decoration: none; cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn.primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border-color: transparent; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .pill.UP, .pill.OPERATIONAL, .pill.COMPLETED, .pill.INSTALLED { background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.35); }
+    .pill.WARMING_UP, .pill.RUNNING, .pill.PENDING, .pill.DEGRADED { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+    .pill.DOWN, .pill.FAILED { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+    main { max-width: 1440px; margin: 0 auto; padding: 24px 28px 60px; display: grid; gap: 22px; }
+    .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 4px 0 -8px; font-weight: 700; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+    }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .card-title { font-weight: 700; font-size: 15px; }
+    .meta { font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .kv { display: flex; justify-content: space-between; font-size: 13px; padding: 5px 0; border-bottom: 1px dashed rgba(149,165,205,0.14); }
+    .kv:last-child { border-bottom: none; }
+    code { background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 5px; font-size: 12px; color: #bae6fd; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(149,165,205,0.14); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 10px; }
+    .img-card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .img-card img { width: 100%; height: 140px; object-fit: cover; display: block; background: #090d1a; }
+    .img-card .body { padding: 10px 12px; font-size: 12px; }
+    .smoke-box { margin-top: 12px; padding: 12px; border-radius: 10px; background: rgba(0,0,0,0.28); font-size: 13px; display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>HistoVis System Control Panel <span id="overall-badge" class="pill WARMING_UP">CHECKING...</span></h1>
+      <p>Local Cloud Stack (`main` branches) • Auto-refresh every 5s • Last check: <span id="last-ts">—</span></p>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="http://localhost:8100" target="_blank">🚀 Open HistoVis App (:8100)</a>
+      <a class="btn" href="http://localhost:15672" target="_blank">🐇 RabbitMQ UI (:15672)</a>
+      <a class="btn" href="http://localhost:9001" target="_blank">🪣 MinIO Console (:9001)</a>
+      <button class="btn" onclick="runSmokeTest()">🧪 Run E2E Smoke Test</button>
+      <button class="btn" onclick="triggerStardistJob()">🔬 Test StarDist AI Job</button>
+      <button class="btn" onclick="refreshNow()">↻ Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="smoke-output" class="card smoke-box"></div>
+
+    <div class="section-title">1. Infrastructure &amp; Messaging (`histovis-monorepo`)</div>
+    <div class="grid" id="infra-grid"></div>
+
+    <div class="section-title">2. Spring Boot Microservices (`histovis-monorepo`) &amp; Frontend (`histovis-app`)</div>
+    <div class="grid" id="services-grid"></div>
+
+    <div class="section-title">3. Python AI Worker Consumers (`histovis-workers`)</div>
+    <div class="grid" id="workers-grid"></div>
+
+    <div class="section-title">4. Seeded Images (Live Browser Preview from MinIO) &amp; Registered Plugins</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">🖼️ Seeded Histopathology Images</span><span class="meta" id="img-count"></span></div>
+        <div id="images-gallery" class="gallery"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">🧩 Registered AI Plugins &amp; RabbitMQ Queues</span></div>
+        <div id="plugins-table"></div>
+        <div style="margin-top:16px" class="card-header"><span class="card-title">📬 RabbitMQ Queues</span></div>
+        <div id="queues-table"></div>
+      </div>
+    </div>
+
+    <div class="section-title">5. Recent Analysis Jobs &amp; Seeded Users</div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">⚙️ Recent AI Analysis Jobs</span></div>
+        <div id="jobs-table"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">👤 Seeded Users</span></div>
+        <div id="users-table"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const pill = (s, label) => `<span class="pill ${s}">${label || s}</span>`;
+
+    function renderServiceCard(title, s, extraHtml = '') {
+      return `
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">${title}</span>
+            ${pill(s.status)}
+          </div>
+          <div class="kv"><span>Endpoint</span><a style="color:var(--accent)" href="${s.public_url}" target="_blank"><code>${s.public_url}</code></a></div>
+          <div class="kv"><span>Latency</span><span>${s.latency_ms ?? '—'} ms</span></div>
+          ${s.error ? `<div class="meta" style="color:#f87171;margin-top:6px">${s.error}</div>` : ''}
+          ${extraHtml}
+        </div>`;
+    }
+
+    async function refreshNow() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        document.getElementById('last-ts').textContent = data.timestamp;
+        const ob = document.getElementById('overall-badge');
+        ob.className = `pill ${data.overall}`;
+        ob.textContent = data.overall === 'WARMING_UP' ? 'WARMING UP (LOADING AI MODELS)' : data.overall;
+
+        const pg = data.infrastructure.postgres;
+        const rmq = data.infrastructure.rabbitmq;
+        const minio = data.infrastructure.minio;
+
+        document.getElementById('infra-grid').innerHTML = `
+          <div class="card">
+            <div class="card-header"><span class="card-title">🐘 PostgreSQL 17 (:5432)</span>${pill(pg.status)}</div>
+            <div class="kv"><span>Schemas</span><span><code>${(pg.schemas || []).join(', ') || 'none'}</code></span></div>
+            <div class="kv"><span>Users / Images</span><span><b>${pg.counts?.users ?? 0}</b> users • <b>${pg.counts?.images ?? 0}</b> images</span></div>
+            <div class="kv"><span>Plugins / Jobs</span><span><b>${pg.counts?.plugins ?? 0}</b> plugins • <b>${pg.counts?.jobs ?? 0}</b> jobs</span></div>
+            <div class="kv"><span>Latency</span><span>${pg.latency_ms} ms</span></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">🐇 RabbitMQ Broker (:5672 / :15672)</span>${pill(rmq.status)}</div>
+            <div class="kv"><span>Version</span><span><code>${rmq.version || '—'}</code></span></div>
+            <div class="kv"><span>Active Queues</span><span><b>${(rmq.queues || []).length}</b> declared</span></div>
+            <div class="kv"><span>Latency</span><span>${rmq.latency_ms} ms</span></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">🪣 MinIO / Silo S3 (:9000 / :9001)</span>${pill(minio.status)}</div>
+            <div class="kv"><span>Bucket</span><span><code>${minio.target_bucket || '—'}</code></span></div>
+            <div class="kv"><span>Objects Stored</span><span><b>${minio.object_count ?? 0}</b> (${minio.total_mb ?? 0} MB)</span></div>
+            <div class="kv"><span>Public Base</span><span><code>${minio.public_endpoint || ''}</code></span></div>
+          </div>
+        `;
+
+        document.getElementById('services-grid').innerHTML =
+          renderServiceCard('🔐 user-service (:8085)', data.backend.user_service) +
+          renderServiceCard('🖼️ images-service (:8086)', data.backend.images_service) +
+          renderServiceCard('🧠 analysis-service (:8087)', data.backend.analysis_service) +
+          renderServiceCard('📱 histovis-app SPA (:8100)', data.frontend);
+
+        const qwenReady = data.workers.consumer_qwen.details?.model_ready;
+        const starReady = data.workers.consumer_stardist.details?.model_ready;
+        const slides = data.workers.consumer_tileserver.details?.slides || [];
+
+        document.getElementById('workers-grid').innerHTML =
+          renderServiceCard('🤖 consumer-qwen (:8090)', data.workers.consumer_qwen,
+            `<div class="kv"><span>Qwen3-VL-2B Model</span>${qwenReady ? pill('UP', 'MODEL READY') : pill('WARMING_UP', 'LOADING / DOWNLOADING')}</div>`) +
+          renderServiceCard('🔬 consumer-stardist (:8091)', data.workers.consumer_stardist,
+            `<div class="kv"><span>StarDist 2D_versatile_he</span>${starReady ? pill('UP', 'MODEL READY') : pill('WARMING_UP', 'LOADING')}</div>`) +
+          renderServiceCard('🗺️ consumer-tileserver (:8092)', data.workers.consumer_tileserver,
+            `<div class="kv"><span>Registered .SVS Slides</span><span><b>${slides.length}</b> slide(s)</span></div>`);
+
+        const imgs = pg.images || [];
+        document.getElementById('img-count').textContent = `${imgs.length} image(s) in DB`;
+        document.getElementById('images-gallery').innerHTML = imgs.length ? imgs.map(img => `
+          <div class="img-card">
+            <img src="${img.previewImageUrl || img.publicUrl}" alt="${img.title}" />
+            <div class="body">
+              <div style="font-weight:600;margin-bottom:4px">${img.title}</div>
+              <div class="meta"><code>${img.fileName}</code></div>
+              <div style="margin-top:6px"><a style="color:var(--accent);font-size:12px" href="${img.publicUrl}" target="_blank">Open Raw Image ↗</a></div>
+            </div>
+          </div>
+        `).join('') : '<div class="meta">Waiting for image seeder to complete...</div>';
+
+        const plugins = pg.plugins || [];
+        document.getElementById('plugins-table').innerHTML = `
+          <table>
+            <thead><tr><th>Code</th><th>Topic Routing Key</th><th>Status</th></tr></thead>
+            <tbody>${plugins.map(p => `<tr><td><code>${p.code}</code></td><td><code>${p.topic}</code></td><td>${pill(p.status)}</td></tr>`).join('')}</tbody>
+          </table>`;
+
+        document.getElementById('queues-table').innerHTML = `
+          <table>
+            <thead><tr><th>Queue</th><th>Consumers</th><th>Ready</th><th>Unacked</th></tr></thead>
+            <tbody>${(rmq.queues || []).map(q => `<tr><td><code>${q.name}</code></td><td>${q.consumers}</td><td>${q.messages_ready}</td><td>${q.messages_unacknowledged}</td></tr>`).join('')}</tbody>
+          </table>`;
+
+        const jobs = pg.jobs || [];
+        document.getElementById('jobs-table').innerHTML = jobs.length ? `
+          <table>
+            <thead><tr><th>Plugin</th><th>Status</th><th>Output Preview</th></tr></thead>
+            <tbody>${jobs.map(j => `<tr><td><code>${j.pluginCode}</code></td><td>${pill(j.status)}</td><td><code style="word-break:break-all">${j.outputPreview || '—'}</code></td></tr>`).join('')}</tbody>
+          </table>` : '<div class="meta">No analysis jobs submitted yet. Click "🔬 Test StarDist AI Job" above to test end-to-end inference!</div>';
+
+        const users = pg.users || [];
+        document.getElementById('users-table').innerHTML = `
+          <table>
+            <thead><tr><th>User Email</th><th>Name</th><th>Role</th></tr></thead>
+            <tbody>${users.map(u => `<tr><td><code>${u.email}</code></td><td>${u.name}</td><td>${u.isAdmin ? pill('UP', 'ADMIN') : '<span class="meta">Researcher</span>'}</td></tr>`).join('')}</tbody>
+          </table>`;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function runSmokeTest() {
+      const box = document.getElementById('smoke-output');
+      box.style.display = 'block';
+      box.innerHTML = '⏳ Running end-to-end API, Auth, DB & MinIO smoke test...';
+      const r = await fetch('/api/smoke-test', { method: 'POST' });
+      const data = await r.json();
+      box.innerHTML = `<div style="font-weight:700;margin-bottom:8px">Smoke Test Result: ${data.passed ? pill('UP', 'ALL PASSED') : pill('DOWN', 'FAILED')}</div>` +
+        data.steps.map(s => `<div class="kv"><span>${s.passed ? '✅' : '❌'} ${s.step}</span><span><code>${s.detail}</code> (${s.latency_ms} ms)</span></div>`).join('');
+      refreshNow();
+    }
+
+    async function triggerStardistJob() {
+      const box = document.getElementById('smoke-output');
+      box.style.display = 'block';
+      box.innerHTML = '🔬 Submitting StarDist H&E Nuclei Count job via analysis-service -> RabbitMQ -> consumer-stardist...';
+      const r = await fetch('/api/test-stardist-job', { method: 'POST' });
+      const data = await r.json();
+      if (r.ok) {
+        box.innerHTML = `✅ Dispatched StarDist job <code>${data.jobId}</code> on image <b>${data.imageTitle}</b>! Watch "Recent AI Analysis Jobs" below (auto-updates every 5s).`;
+      } else {
+        box.innerHTML = `❌ Failed to submit job: <code>${JSON.stringify(data)}</code>`;
+      }
+      refreshNow();
+    }
+
+    refreshNow();
+    setInterval(refreshNow, 5000);
+  </script>
+</body>
+</html>

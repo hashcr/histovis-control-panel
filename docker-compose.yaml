@@ -1,0 +1,37 @@
+services:
+  control-panel:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_DB: ${POSTGRES_DB:-histovisdb}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres47205!@%}
+      RABBITMQ_MGMT_URL: ${RABBITMQ_MGMT_URL:-http://rabbitmq:15672}
+      RABBITMQ_USER: ${RABBITMQ_USER:-histovis}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-histovis47205!@%}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
+      MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-https://storage.${PUBLIC_DOMAIN:-histovis.online}/${MINIO_BUCKET:-histovis-images}}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin47205!@%}
+      MINIO_BUCKET: ${MINIO_BUCKET:-histovis-images}
+      USER_SERVICE_URL: ${USER_SERVICE_URL:-http://user-service:8085}
+      IMAGES_SERVICE_URL: ${IMAGES_SERVICE_URL:-http://images-service:8086}
+      ANALYSIS_SERVICE_URL: ${ANALYSIS_SERVICE_URL:-http://analysis-service:8087}
+      QWEN_URL: ${QWEN_URL:-http://consumer-qwen:8000}
+      STARDIST_URL: ${STARDIST_URL:-http://consumer-stardist:8001}
+      TILESERVER_URL: ${TILESERVER_URL:-http://consumer-tileserver:8002}
+      FRONTEND_URL: ${FRONTEND_URL:-http://histovis-app:80}
+      SEED_EMAIL: ${SEED_EMAIL:-admin@example.com}
+      SEED_PASSWORD: ${SEED_PASSWORD:-changeme}
+    ports:
+      - "${CONTROL_PANEL_PORT:-8099}:8099"
+    restart: unless-stopped
+    networks:
+      - histovis-network
+
+networks:
+  histovis-network:
+    name: histovis-network
